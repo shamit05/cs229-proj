@@ -1,0 +1,31 @@
+# Test configuration for depth-based affordance training
+defaults:
+  - train_affordance
+  - override hydra/launcher: basic
+
+# Use depth input
+input_type: depth
+
+# Model parameters
+model:
+  in_channels: 1  # Depth only
+  out_channels: 1  # Keypoint heatmap output
+
+# Training hyperparameters
+batch_size: 64  # Reduced for testing
+epochs: 2  # Minimal epochs for testing
+num_workers: 4
+save_every: 1
+save_dir: ./test_checkpoints/affordance_depth
+validation_ratio: 0.1  # 10% for validation
+
+# Disable wandb for testing
+wandb:
+  enabled: false
+
+# Disable augmentation for testing
+augmentation:
+  random_rotation: false
+  random_horizontal_flip: false
+  random_vertical_flip: false
+  random_crop: false

@@ -1,0 +1,14 @@
+num_processes: 8
+streak_finder:
+  _target_: streak_finder.CenterGraspZoneFinder
+  gripper_close_width: 0.05
+stages:
+  depthanything:
+  # depth_based_grasp_location_refinement:
+  tapnet:
+
+
+  # sam2:
+  #   _target_: ray.remote
+  #   _partial_:
+success_threshold: 0.95

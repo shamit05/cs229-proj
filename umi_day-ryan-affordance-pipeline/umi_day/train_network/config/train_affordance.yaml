@@ -1,0 +1,105 @@
+# Hydra configuration for affordance training
+
+defaults:
+  - _self_
+  - task/shape_meta/obs: affordance_depth_keypoint
+  - override hydra/launcher: basic
+
+# Training configuration
+# Single dataset path (legacy support)
+# dataset_path: /home/jgoler/2025-06-25/session1/replay_buffer_session1.zarr.zip
+
+# Multiple dataset paths (preferred)
+
+dataset_path: /home/ryanzhang/projects/data/affordance_trainenv_trainobj/replay_buffer_affordance_trainenv_trainobj.zarr.zip
+# dataset_paths:
+#   # - /home/jgoler/2025-06-25/session1/replay_buffer_session1.zarr.zip
+#   - /home/ryanzhang/projects/data/affordance_train/replay_buffer_affordance_train.zarr.zip
+#   # - /local/real/rrzhang/projects/data/affordance_train/replay_buffer_affordance_train.zarr.zip
+
+# Input configuration - choose from: 'rgb', 'depth', 'rgb_depth'
+# input_type: rgb  # Options: 'rgb', 'depth', 'rgb_depth'
+# input_type: depth
+input_type: rgb_depth  # Use both RGB and depth inputs 
+
+# Model parameters
+model:
+  in_channels: null  # Will be computed based on input_type
+  out_channels: 1  # Keypoint heatmap output
+
+# Training hyperparameters
+batch_size: 1792
+epochs: 50
+num_workers: 16  # Will be auto-optimized based on CPU cores and GPU count
+prefetch_factor: 4  # Number of samples loaded in advance per worker
+pin_memory: true
+persistent_workers: true
+save_every: 64
+save_dir: ./checkpoints/affordance
+validation_ratio: 0.05  # Fraction of data to use for validation
+
+# Device configuration - accelerator handles GPU selection automatically
+# (no manual device configuration needed with accelerator)
+
+# Accelerator configuration
+mixed_precision: fp16  # 'no', 'fp16', 'bf16' - automatic mixed precision
+gradient_accumulation_steps: 1  # Accumulate gradients over multiple steps
+
+
+# Loss function configuration
+loss_type: weighted_bce
+pos_weight: 100.0  # Weight for positive class in weighted BCE (keypoint pixels)
+
+# Optimizer configuration
+optimizer:
+  lr: 1e-3
+
+# set repeat
+repeat: 10
+
+# Data augmentation configuration
+augmentation:
+  random_rotation: true
+  random_horizontal_flip: true
+  random_vertical_flip: true
+  random_crop: true
+  
+  # Parameters for continuous rotation (degrees)
+  rotation_degrees: [-15, 15]
+  
+  # Parameters for random crop
+  crop_scale: [0.8, 1.0]
+  crop_ratio: [0.9, 1.0]
+
+# Shape meta configuration (will be loaded from defaults)
+shape_meta:
+  action:
+    shape: [10]
+    horizon: 1  # Single frame for affordance
+    latency_steps: 0
+    down_sample_steps: 3
+    rotation_rep: rotation_6d
+
+# Weights and Biases configuration
+logging:
+  project: umi_affordance
+  resume: False
+  mode: online
+  name: ${now:%Y.%m.%d-%H.%M.%S}_affordance_${input_type}
+  tags: ["affordance", "keypoint", "${input_type}"]
+  notes: "Training affordance prediction model"
+  entity: masked_umi
+
+# Visualization configuration
+visualization:
+  save_images: true
+  save_frequency: 1  # Save validation images every N epochs (set to 0 to disable)
+  wandb_checkpoint_frequency: 1  # Save wandb checkpoint visualizations every N epochs
+
+# Hydra configuration
+hydra:
+  run:
+    dir: ./outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: ./multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra:job.num}

@@ -1,0 +1,3 @@
+defaults:
+  - inference_server
+  - _self_

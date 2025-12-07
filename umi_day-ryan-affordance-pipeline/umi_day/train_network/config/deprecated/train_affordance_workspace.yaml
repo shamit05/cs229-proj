@@ -1,0 +1,75 @@
+# Standalone affordance workspace configuration
+# This configuration is completely independent of UMI policy workspace
+
+defaults:
+  - _self_
+
+name: standalone_affordance_workspace
+_target_: umi_day.train_network.workspace.train_affordance_workspace.StandaloneAffordanceWorkspace
+
+# Model configuration
+model:
+  type: simple_unet  # or diffusion_unet
+  in_channels: 4  # 1 for depth, 3 for RGB, 4 for RGB+depth
+  out_channels: 1  # affordance heatmap
+
+# Dataset configuration
+dataset:
+  dataset_path: /home/ryanzhang/projects/data/affordance_train/replay_buffer_affordance_train.zarr.zip
+  dataset_paths: null
+  input_type: rgb_depth  # rgb, depth, or rgb_depth
+  val_ratio: 0.05
+  repeat: 5
+
+# Dataloader configuration
+dataloader:
+  batch_size: 64
+  num_workers: 8
+  shuffle: true
+  pin_memory: true
+  persistent_workers: true
+  drop_last: true
+
+val_dataloader:
+  batch_size: 64
+  num_workers: 8
+  shuffle: false
+  pin_memory: true
+  persistent_workers: true
+  drop_last: true
+
+# Optimizer configuration
+optimizer:
+  lr: 1e-4  # Reduced for mixed precision stability
+  betas: [0.9, 0.999]
+  weight_decay: 1e-4
+
+# Scheduler configuration
+scheduler:
+  type: cosine  # cosine, step, or none
+
+# Training configuration
+training:
+  seed: 42
+  num_epochs: 100
+  checkpoint_every: 10
+  val_every: 1
+  mixed_precision: 'fp16'  # Options: 'no', 'fp16', 'bf16'
+  gradient_clipping: 1.0  # Clip gradients to prevent exploding gradients
+
+# Loss configuration
+loss_type: weighted_bce  # weighted_bce, mse, weighted_mse
+
+# Augmentation configuration
+augmentation:
+  # Add augmentation parameters here
+  enabled: true
+
+# Wandb configuration
+wandb:
+  project: umi_affordance
+  entity: masked_umi
+  name: ${now:%Y.%m.%d-%H.%M.%S}_affordance_${dataset.input_type}
+  tags: ["affordance", "standalone"]
+  notes: "Training affordance prediction model with standalone workspace"
+  mode: online

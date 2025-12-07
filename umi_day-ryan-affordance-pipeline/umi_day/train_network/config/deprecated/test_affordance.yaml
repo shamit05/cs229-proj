@@ -1,0 +1,58 @@
+# Configuration for affordance model testing/inference
+
+defaults:
+  - _self_
+  - task/shape_meta/obs: affordance_depth_keypoint
+  - override hydra/launcher: basic
+
+# Test dataset configuration
+test_dataset_paths:
+  # - /home/ryanzhang/projects/data/affordance_train/replay_buffer_affordance_train.zarr.zip
+  - /home/ryanzhang/projects/data/affordance_trainenv_testobj/replay_buffer_affordance_trainenv_testobj.zarr.zip
+  # - /home/ryanzhang/projects/data/affordance_testenv_testobj/replay_buffer_affordance_testenv_testobj.zarr.zip
+# Model configuration
+input_type: depth  # Options: 'rgb', 'depth', 'rgb_depth'
+model:
+  in_channels: null  # Will be computed based on input_type
+  out_channels: 1  # Keypoint heatmap output
+
+# Testing hyperparameters
+batch_size: 1024  # Smaller batch for inference
+num_workers: 8
+
+# Model loading
+model_path: ./checkpoints/affordance/checkpoint_latest.pth  # Path to trained model
+
+# Output configuration
+output_dir: ./test_results
+save_predictions: true
+save_visualizations: true
+
+# Device configuration - handled by accelerator automatically
+# (no manual device specification needed)
+
+# Evaluation metrics configuration
+evaluation:
+  # Metrics to compute
+  compute_metrics: true
+  metrics_to_compute:
+    - centroid_distance
+    - highest_heat_distance
+    - mse
+    - mae
+    - correlation
+  
+  # Threshold for keypoint detection
+  keypoint_threshold: 0.5
+  
+  # Visualization settings
+  save_test_visualizations: true
+  num_visualization_samples: 100
+  
+  # Save detailed results
+  save_detailed_results: true
+
+# Hydra configuration
+hydra:
+  run:
+    dir: ./test_outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}

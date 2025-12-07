@@ -1,0 +1,22 @@
+session_dir: ''
+overwrite: false
+stages:
+  - dataset_plan
+  - replay_buffer
+
+replay_buffer:
+  vis_rgb: false
+  vis_video: false
+  num_workers: -1
+  include_keypoints: true
+  include_depth: true
+  out_res: (224, 244)
+
+# don't log hydra job
+defaults:
+  - override hydra/job_logging: disabled
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .

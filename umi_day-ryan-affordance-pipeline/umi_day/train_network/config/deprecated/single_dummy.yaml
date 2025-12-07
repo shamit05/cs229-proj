@@ -1,0 +1,41 @@
+name: single_dummy
+
+# Shape meta for dummy data with RGB, mask, and low-dim observations
+shape_meta:
+  obs:
+    camera0_rgb:
+      shape: [3, 224, 224]  # RGB image
+      horizon: 2
+      type: rgb
+    camera0_mask:
+      shape: [1, 224, 224]  # Binary mask (1, H, W) - single channel
+      horizon: 2
+      type: mask
+    robot0_eef_pos:
+      shape: [3]            # End-effector position
+      horizon: 2
+      type: low_dim
+    robot0_eef_rot_axis_angle:
+      shape: [6]            # End-effector rotation (6D representation)
+      horizon: 2
+      type: low_dim
+    robot0_gripper_width:
+      shape: [1]            # Gripper width
+      horizon: 2
+      type: low_dim
+  action:
+    shape: [20]             # Action dimension
+    horizon: 16
+    rotation_rep: rotation_6d
+
+# Dataset configuration - uses single dummy dataset
+dataset:
+  _target_: umi_day.train_network.dataset.single_dummy_dataset.SingleDummyDataset
+  image_size: [224, 224]
+  action_dim: 20
+  obs_horizon: 2
+  action_horizon: 16
+
+# Environment runner (not needed for dummy data, but required by config)
+env_runner:
+  _target_: diffusion_policy.env_runner.base_image_runner.BaseImageRunner 

@@ -1,0 +1,8 @@
+defaults:
+  - process_demos_no_depth.yaml
+  - _self_
+
+stages:
+  depth:
+    _target_: ray.remote
+    _partial_:

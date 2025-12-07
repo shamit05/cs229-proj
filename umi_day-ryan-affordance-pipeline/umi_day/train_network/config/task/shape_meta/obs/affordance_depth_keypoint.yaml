@@ -1,0 +1,31 @@
+# Configuration for affordance training - camera input and keypoint output
+camera0_main_depth:
+  shape: [1, 224, 224]  # Depth input (single channel)
+  horizon: 1
+  latency_steps: 0
+  down_sample_steps: 3
+  type: depth  # Using depth type for depth
+  ignore_by_policy: False
+
+camera0_main_rgb:
+  shape: [3, 224, 224]  # RGB input (3 channels)
+  horizon: 1
+  latency_steps: 0
+  down_sample_steps: 3
+  type: rgb
+  ignore_by_policy: False
+
+camera0_main_keypoint:
+  shape: [1, 224, 224]  # Keypoint mask as target
+  horizon: 1
+  latency_steps: 0
+  down_sample_steps: 3
+  type: keypoint
+  ignore_by_policy: False
+
+action:
+  shape: [10]
+  horizon: 1
+  latency_steps: 0
+  down_sample_steps: 3
+  rotation_rep: rotation_6d

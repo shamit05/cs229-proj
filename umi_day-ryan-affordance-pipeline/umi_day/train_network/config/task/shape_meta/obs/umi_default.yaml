@@ -1,0 +1,45 @@
+robot0_eef_pos:
+  shape: [3]
+  horizon: ${task.low_dim_obs_horizon} # int
+  latency_steps: ${eval:'(${task.camera_obs_latency} - ${task.robot_obs_latency}) * ${task.dataset_frequeny}'} # float
+  down_sample_steps: ${task.obs_down_sample_steps} # float
+  type: low_dim
+  ignore_by_policy: ${task.ignore_proprioception}
+# robot0_eef_pos_abs:
+#   shape: [1]
+#   axis: [2] # 2 means z-axis
+#   horizon: ${task.low_dim_obs_horizon} # int
+#   latency_steps: ${eval:'(${task.camera_obs_latency} - ${task.robot_obs_latency}) * ${task.dataset_frequeny}'} # float
+#   down_sample_steps: ${task.obs_down_sample_steps} # float
+#   type: low_dim
+# robot0_eef_rot_axis_angle_abs:
+#   shape: [2]
+#   axis: [0, 1] # yaw and pitch
+#   horizon: ${task.low_dim_obs_horizon} # int
+#   latency_steps: ${eval:'(${task.camera_obs_latency} - ${task.robot_obs_latency}) * ${task.dataset_frequeny}'} # float
+#   down_sample_steps: ${task.obs_down_sample_steps} # float
+#   type: low_dim
+robot0_eef_rot_axis_angle:
+  raw_shape: [3]
+  shape: [6]
+  horizon: ${task.low_dim_obs_horizon} # int
+  latency_steps: ${eval:'(${task.camera_obs_latency} - ${task.robot_obs_latency}) * ${task.dataset_frequeny}'} # float
+  down_sample_steps: ${task.obs_down_sample_steps} # float
+  type: low_dim
+  rotation_rep: rotation_6d
+  ignore_by_policy: ${task.ignore_proprioception}
+robot0_gripper_width:
+  shape: [1]
+  horizon: ${task.low_dim_obs_horizon} # int
+  latency_steps: ${eval:'(${task.camera_obs_latency} - ${task.gripper_obs_latency}) * ${task.dataset_frequeny}'} # float
+  down_sample_steps: ${task.obs_down_sample_steps} # float
+  type: low_dim
+  ignore_by_policy: ${task.ignore_proprioception}
+robot0_eef_rot_axis_angle_wrt_start:
+  raw_shape: [3]
+  shape: [6]
+  horizon: ${task.low_dim_obs_horizon} # int
+  latency_steps: ${eval:'(${task.camera_obs_latency} - ${task.robot_obs_latency}) * ${task.dataset_frequeny}'} # float
+  down_sample_steps: ${task.obs_down_sample_steps} # float
+  type: low_dim
+  ignore_by_policy: ${task.ignore_proprioception}

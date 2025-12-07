@@ -1,0 +1,17 @@
+defaults:
+  - _self_
+  - umi_default
+camera0_main_rgb:
+  shape: [3, 224, 224]
+  horizon: ${task.img_obs_horizon} # int
+  latency_steps: 0 # float
+  down_sample_steps: ${task.obs_down_sample_steps} # int
+  type: rgb
+  ignore_by_policy: False
+# camera0_ultrawide_rgb:
+#   shape: [3, 224, 224]
+#   horizon: ${task.img_obs_horizon} # int
+#   latency_steps: 0 # float
+#   down_sample_steps: ${task.ultrawide_down_sample_steps} # int
+#   type: rgb
+#   ignore_by_policy: False

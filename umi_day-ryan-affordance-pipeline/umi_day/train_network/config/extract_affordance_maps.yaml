@@ -1,0 +1,74 @@
+# Configuration for extracting affordance maps from trained multi-primitive affordance model
+
+defaults:
+  - _self_
+  - override hydra/launcher: basic
+
+# Input configuration - must match training configuration
+input_type: rgb  # Options: 'rgb', 'depth', 'rgb_depth'
+
+# Number of primitives - must match your trained model's output channels
+num_primitives: 2
+
+# Dataset paths (list of zarr files to process)
+dataset_paths: /local/real/rrzhang/projects/data/2025-10-20-affordance/session/replay_buffer_session.zarr.zip
+# if using multiple datasets, use this format
+# dataset_paths:
+  # - /home/ryanzhang/projects/data/affordance_trainenv_testobj/replay_buffer_affordance_trainenv_testobj.zarr.zip
+  # - /home/ryanzhang/projects/data/affordance_testenv_testobj/replay_buffer_affordance_testenv_testobj.zarr.zip
+
+# Model checkpoint configuration (must match training configuration)
+# Local path to checkpoint file: /path/to/checkpoint.pth or /path/to/checkpoint.pt
+checkpoint_path: /local/real/rrzhang/projects/umi_day/umi_day/train_network/checkpoints/multi_primitive_affordance_dinov3_dpt/checkpoints/checkpoint_epoch_60.pt  # Set this to your local checkpoint path
+affordance_model_path: null  # Optional: separate affordance model path
+
+# Wandb logging configuration (for visualization)
+logging:
+  project: umi_affordance_multiprimitive
+  entity: masked_umi
+  name: ${now:%Y.%m.%d-%H.%M.%S}_dataset_visualization
+  tags: ["dataset", "visualization", "affordance", "${input_type}"]
+  notes: "Dataset visualization with affordance overlays"
+  mode: online
+
+# Output configuration
+output_path: null  # Auto-generated from dataset name if null
+output_base_dir: ./affordance_maps  # Base directory for outputs
+
+model_type: dinov3_dpt  # Also add at root level for clarity
+model:
+  model_type: dinov3_dpt  # 'simple', 'original', 'improved', 'dinov3_dpt'
+  # DINOv3 backbone configuration
+  dinov3_model: "facebook/dinov3-vitb16-pretrain-lvd1689m"  # Pre-trained DINOv3 model
+  freeze_dinov3: true  # Freeze DINOv3 backbone weights
+  input_size: [224, 224]  # Input image size (must be divisible by patch size)
+
+  # Transformer decoder configuration (optimized for memory efficiency)
+  d_model: 768  # Model dimension (should match DINOv3 hidden size for ViT-B/16)
+  num_heads: 12  # Number of attention heads
+  num_decoder_layers: 6  # Reduced from 6 for memory efficiency
+  dim_feedforward: 3072  # Reduced from 3072 for memory efficiency (was 4 * d_model)
+  dropout_rate: 0.1
+
+  # Architecture options (optimized for inference)
+  use_positional_encoding: true  # Use 2D positional encoding
+  use_cross_attention: true  # Enable cross attention between current and goal
+  multi_scale_output: true  # Disabled for memory efficiency (was true)
+  feature_fusion_strategy: "attention"  # Changed to "concat" for memory efficiency (was "attention")
+
+# Processing parameters
+batch_size: 512  # Maximum batch size for GPU throughput
+device: cuda  # Device to run inference on (cuda/cpu)
+num_workers: 32  # Maximum workers for I/O throughput
+
+# Visualization parameters
+visualize_dataset: true  # Set to true to visualize affordance maps after extraction
+visualize_max_frames: null  # Maximum frames to visualize (null for all)
+visualize_fps: 30  # Frames per second for output videos
+visualize_alpha: 0.5 # Transparency for affordance overlay (0-1)
+visualize_colormap: 'jet'  # Matplotlib colormap for affordance visualization
+
+# Hydra configuration
+hydra:
+  run:
+    dir: ./outputs/extract_affordance_maps/${now:%Y-%m-%d}/${now:%H-%M-%S}

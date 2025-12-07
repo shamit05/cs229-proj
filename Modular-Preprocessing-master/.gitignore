@@ -1,0 +1,12 @@
+output/
+bootstapnext_ckpt.npz
+result.npy
+__pycache__/
+*zarr/
+*.mp4
+*.avi
+*outputs/
+ablate_compressors.py
+inference_server.py.lprof
+checkpoints/
+*.npz

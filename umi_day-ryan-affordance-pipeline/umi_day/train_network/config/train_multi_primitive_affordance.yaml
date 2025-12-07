@@ -1,0 +1,96 @@
+# Hydra configuration for multi-primitive affordance training
+
+defaults:
+  - _self_
+  - task/shape_meta/obs: affordance_rgb_keypoint
+  - override hydra/launcher: basic
+
+# Dataset configuration
+dataset_path: /local/real/rrzhang/projects/data/2025-10-20-affordance/session/replay_buffer_session.zarr.zip
+
+# Input configuration - choose from: 'rgb', 'depth', 'rgb_depth'
+input_type: rgb
+
+# Number of primitives - must match your keypoint/affordance data channels
+num_primitives: 2
+
+model:
+  use_lightweight_model: true  # Use smaller model
+  base_channels: 64  # Reduced from 64
+  depth: 4  # Reduced from 4
+  dropout_rate: 0.1
+  use_attention: false  # Disable attention for memory savings
+
+batch_size: 128  # Reduced batch size for improved model (memory considerations)
+epochs: 50  # More epochs for better convergence
+num_workers: 16
+prefetch_factor: 4
+pin_memory: true
+persistent_workers: true  
+save_every_epochs: 10
+save_dir: ./checkpoints/multi_primitive_affordance
+validation_ratio: 0.05
+repeat: 10
+use_augmentation: true
+seed: 42
+
+# Balanced loss configuration - evenly weights lit/unlit pixels
+loss:
+  lit_weight: 0.5  # Weight for lit pixels (value=1)
+  unlit_weight: 0.5  # Weight for unlit pixels (value=0)
+
+optimizer:
+  lr: 1e-3  
+  weight_decay: 1e-4
+
+mixed_precision: bf16
+gradient_accumulation_steps: 1  # Set to 1 to disable gradient accumulation, >1 to enable (e.g., 2, 4, 8).
+                              # Use >1 when you need larger effective batch sizes but can't fit them in GPU memory
+                              # Set to 1 for direct optimization when you can fit large batch sizes (recommended for your setup)
+max_grad_norm: 1.0
+scheduler_patience: 15  
+
+augmentation:
+  random_rotation: true
+  random_horizontal_flip: true
+  random_vertical_flip: true
+  random_crop: true
+  rotation_degrees: [-20, 20]  # Increased rotation range
+  crop_scale: [0.7, 1.0]  # Increased crop variation
+  crop_ratio: [0.8, 1.2]
+
+# Goal sampling strategy
+goal_sampling_strategy: episode_random
+
+# Shape meta configuration (will be loaded from defaults)
+shape_meta:
+  action:
+    shape: [10]
+    horizon: 1
+    latency_steps: 0
+    down_sample_steps: 3
+    rotation_rep: rotation_6d
+
+# Weights and Biases configuration - updated for improved model
+logging:
+  project: umi_affordance_multiprimitive
+  resume: False
+  mode: online
+  name: ${now:%Y.%m.%d-%H.%M.%S}_improved_multi_primitive_${input_type}
+  tags: ["multi-primitive", "affordance", "improved", "${input_type}"]
+  notes: "Training improved multi-primitive affordance model with advanced architecture"
+  entity: masked_umi
+  save_checkpoints_to_wandb: false
+
+# Visualization configuration
+visualization:
+  save_images: true
+  save_frequency: 1
+
+# Hydra configuration
+hydra:
+  run:
+    dir: ./outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: ./multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra:job.num}

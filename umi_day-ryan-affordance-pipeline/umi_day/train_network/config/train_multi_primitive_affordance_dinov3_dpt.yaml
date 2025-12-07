@@ -1,0 +1,143 @@
+# Hydra configuration for DINOv3 Dense Predictor Transformer multi-primitive affordance training
+
+defaults:
+  - _self_
+  - task/shape_meta/obs: affordance_rgb_keypoint
+  - override hydra/launcher: basic
+
+# Dataset configuration
+dataset_path: /local/real/rrzhang/projects/data/2025-10-20-affordance/session/replay_buffer_session.zarr.zip
+
+# Input configuration - choose from: 'rgb', 'depth', 'rgb_depth'
+input_type: rgb
+
+# Number of primitives - must match your keypoint/affordance data channels
+num_primitives: 2
+
+# DINOv3 Dense Predictor Transformer model parameters
+model_type: dinov3_dpt  # Also add at root level for clarity
+model:
+  model_type: dinov3_dpt  # 'simple', 'original', 'improved', 'dinov3_dpt'
+  # DINOv3 backbone configuration
+  dinov3_model: "facebook/dinov3-vitb16-pretrain-lvd1689m"  # Pre-trained DINOv3 model
+  freeze_dinov3: true  # Freeze DINOv3 backbone weights
+  input_size: [224, 224]  # Input image size (must be divisible by patch size)
+
+  # Transformer decoder configuration
+  d_model: 768  # Model dimension (should match DINOv3 hidden size for ViT-B/16)
+  num_heads: 12  # Number of attention heads
+  num_decoder_layers: 6  # Number of transformer decoder layers
+  dim_feedforward: 3072  # Feedforward dimension (4 * d_model)
+  dropout_rate: 0.1
+
+  # Architecture options
+  use_positional_encoding: true  # Use 2D positional encoding
+  use_cross_attention: true  # Enable cross attention between current and goal
+  multi_scale_output: true  # Enable multi-scale output from decoder layers
+  feature_fusion_strategy: "attention"  # "concat", "add", "attention"
+
+# Training parameters - optimized for DINOv3 DPT
+batch_size: 128  # Smaller batch size due to DINOv3 memory requirements
+epochs: 150  # More epochs for transformer convergence
+num_workers: 8  # Reduced workers for memory efficiency
+prefetch_factor: 2
+pin_memory: true
+persistent_workers: true
+save_every_epochs: 10
+save_dir: ./checkpoints/multi_primitive_affordance_dinov3_dpt
+validation_ratio: 0.05
+repeat: 5  # Reduced repeat factor
+use_augmentation: true
+seed: 42
+
+# Balanced loss configuration - adjusted for sparse keypoints
+loss:
+  lit_weight: 0.8  # Weight for lit pixels (value=1) - increased for sparse keypoints
+  unlit_weight: 0.2  # Weight for unlit pixels (value=0) - decreased for sparse keypoints
+
+# Optimizer configuration - adjusted for transformer training
+optimizer:
+  lr: 1e-4  # Lower learning rate for transformer stability
+  weight_decay: 1e-4
+
+# Accelerator configuration - optimized for DINOv3 DPT
+mixed_precision: bf16  # Use bfloat16 for better transformer stability
+gradient_accumulation_steps: 1  # Set to 1 to disable gradient accumulation, >1 to enable (e.g., 2, 4, 8).
+                             # Use >1 when you need larger effective batch sizes but can't fit them in GPU memory
+                             # Set to 1 for direct optimization when you can fit large batch sizes (recommended for your setup)
+max_grad_norm: 1.0
+scheduler_patience: 20  # More patience for transformer convergence
+
+# DDP-specific settings to reduce gradient stride warnings
+ddp_broadcast_buffers: false  # Avoid broadcasting buffers which can cause stride issues
+ddp_find_unused_parameters: false  # Set to true only if you have unused parameters
+ddp_bucket_cap_mb: 25  # Smaller bucket size to reduce memory layout conflicts
+
+# Data augmentation configuration - moderate for transformer training
+augmentation:
+  random_rotation: false
+  random_horizontal_flip: false
+  random_vertical_flip: false
+  random_crop: false
+  rotation_degrees: [-15, 15]  # Moderate rotation
+  crop_scale: [0.8, 1.0]  # Moderate crop variation
+  crop_ratio: [0.9, 1.1]
+
+# Activation function configuration - GeLU recommended for transformers
+activation: "gelu"  # Options: "gelu", "relu", "silu", "mish"
+# activation: "relu"  # Alternative: traditional ReLU
+
+# Visualization configuration during training
+visualization:
+  # Episode-based frame selection for validation visualizations
+  episode_selection_strategy: "specific"  # Options: "first", "last", "random", "specific", "evenly_spaced"
+  specific_episode_indices: [0, 2, 4]  # Episode indices to visualize (only used when strategy is "specific")
+  # Frame selection within each episode
+  frame_selection_strategy: "evenly_spaced"  # Options: "first", "middle", "last", "random", "evenly_spaced", "specific_indices"
+  num_frames_per_episode: 4  # Number of frames to visualize from each episode
+  # Specific frame indices within episode (only used when frame_selection_strategy is "specific_indices")
+  # specific_frame_indices: [0, 5, 10, 15]
+  random_seed: 42  # Seed for reproducible random sampling
+  save_images: true
+  save_frequency: 1
+
+# augmentation:
+#   random_rotation: true
+#   random_horizontal_flip: true
+#   random_vertical_flip: true
+#   random_crop: true
+#   rotation_degrees: [-15, 15]  # Moderate rotation
+#   crop_scale: [0.8, 1.0]  # Moderate crop variation
+#   crop_ratio: [0.9, 1.1]
+
+# Goal sampling strategy
+goal_sampling_strategy: episode_random
+
+# Shape meta configuration (will be loaded from defaults)
+shape_meta:
+  action:
+    shape: [10]
+    horizon: 1
+    latency_steps: 0
+    down_sample_steps: 3
+    rotation_rep: rotation_6d
+
+# Weights and Biases configuration - for DINOv3 DPT
+logging:
+  project: umi_affordance_multiprimitive
+  resume: False
+  mode: online
+  name: ${now:%Y.%m.%d-%H.%M.%S}_dinov3_dpt_${input_type}
+  tags: ["multi-primitive", "affordance", "dinov3", "dpt", "transformer", "${input_type}"]
+  notes: "Training DINOv3 Dense Predictor Transformer for multi-primitive affordance prediction"
+  entity: masked_umi
+  save_checkpoints_to_wandb: false
+
+
+# Hydra configuration
+hydra:
+  run:
+    dir: ./outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}
+  sweep:
+    dir: ./multirun/${now:%Y-%m-%d}/${now:%H-%M-%S}
+    subdir: ${hydra:job.num}

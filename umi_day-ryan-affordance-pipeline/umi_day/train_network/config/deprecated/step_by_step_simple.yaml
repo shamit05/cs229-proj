@@ -1,0 +1,85 @@
+name: step_by_step_simple
+
+# Task-specific parameters
+img_obs_horizon: 1
+low_dim_obs_horizon: 1
+action_horizon: 16
+
+# Shape meta definition
+shape_meta: &shape_meta
+  obs:
+    rgb:
+      shape: [3, 224, 224]  # RGB image
+      type: rgb
+      horizon: 1
+    mask:
+      shape: [1, 224, 224]  # Binary mask (same H,W as RGB)
+      type: mask
+      horizon: 1
+    low:
+      shape: [10]  # Low-dimensional data
+      type: low_dim
+      horizon: 1
+  action:
+    shape: [20]  # Action dimension
+    horizon: 16
+
+# Training parameters
+training:
+  device: "cuda"
+  num_epochs: 100000
+  batch_size: 64
+  learning_rate: 1e-4
+  save_path: "diffusion_policy.pth"
+  diffusion_process_length: 10
+  input_perturb: 0.1
+  # Multi-GPU training parameters
+  mixed_precision: False  # Set to True for FP16 training
+  scale_lr_with_gpus: True  # Scale learning rate by number of GPUs
+  gradient_accumulate_every: 1  # Set to >1 to enable gradient accumulation
+
+# Model parameters
+model:
+  noise_scheduler:
+    num_train_timesteps: 10
+    beta_start: 0.0001
+    beta_end: 0.02
+    beta_schedule: "squaredcos_cap_v2"
+    clip_sample: True
+    set_alpha_to_one: True
+    steps_offset: 0
+    prediction_type: "epsilon"
+  
+  obs_encoder:
+    model_name: 'resnet18'
+    pretrained: False
+    frozen: False
+    global_pool: ''
+    use_group_norm: True
+    share_rgb_model: False
+    imagenet_norm: False
+    feature_aggregation: 'attention_pool_2d'  # NOTE: REVISIT THIS --> we were undecided about whether or not to stick with this
+    downsample_ratio: 32
+    position_encording: 'sinusoidal'
+    use_vision_norm: False
+    mask_model_name: 'resnet18'
+    mask_output_dim: 512
+    # New option: concatenate RGB and mask along channel dimension
+    concat_rgb_mask_channels: True
+  
+  diffusion_model:
+    diffusion_step_embed_dim: 256
+    down_dims: [256, 512, 1024]
+    kernel_size: 5
+    n_groups: 8
+    cond_predict_scale: True
+
+# Optimizer parameters
+optimizer:
+  lr: 1e-4  # Base learning rate for diffusion model
+  betas: [0.95, 0.999]
+  eps: 1e-8
+  weight_decay: 1e-6
+  # Separate learning rates for different parameter groups
+  rgb_lr: 1e-4      # Learning rate for RGB encoder
+  mask_lr: 5e-5     # Learning rate for mask encoder (typically lower) 

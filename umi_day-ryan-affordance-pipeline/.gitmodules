@@ -1,0 +1,12 @@
+[submodule "deps/universal_manipulation_interface"]
+	path = deps/universal_manipulation_interface
+	url = git@github.com:jgoler/universal_manipulation_interface.git
+[submodule "deps/icrt"]
+	path = deps/icrt
+	url = git@github.com:Max-Fu/icrt.git
+[submodule "deps/robomimic"]
+	path = deps/robomimic
+	url = git@github.com:austinapatel/robomimic.git
+[submodule "deps/LIBERO"]
+	path = deps/LIBERO
+	url = git@github.com:Lifelong-Robot-Learning/LIBERO.git

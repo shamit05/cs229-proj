@@ -1,0 +1,6 @@
+model_hyperparameters:
+  resolution: 256
+
+keypoint:
+  x_coord: 200
+  y_coord: 180
